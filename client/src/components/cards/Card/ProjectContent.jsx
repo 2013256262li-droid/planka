@@ -3,7 +3,7 @@
  * Licensed under the Fair Use License: https://github.com/plankanban/planka/blob/master/LICENSE.md
  */
 
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useContext, useMemo } from 'react';
 import PropTypes from 'prop-types';
 import classNames from 'classnames';
 import { shallowEqual, useDispatch, useSelector } from 'react-redux';
@@ -14,6 +14,7 @@ import entryActions from '../../../entry-actions';
 import { startStopwatch, stopStopwatch } from '../../../utils/stopwatch';
 import { isListArchiveOrTrash } from '../../../utils/record-helpers';
 import { BoardMembershipRoles, BoardViews } from '../../../constants/Enums';
+import { CardViewModeContext, CardViewModes } from '../../../contexts';
 import TaskList from './TaskList';
 import DueDateChip from '../DueDateChip';
 import StopwatchChip from '../StopwatchChip';
@@ -21,10 +22,14 @@ import TimeAgo from '../../common/TimeAgo';
 import UserAvatar from '../../users/UserAvatar';
 import LabelChip from '../../labels/LabelChip';
 import CustomFieldValueChip from '../../custom-field-values/CustomFieldValueChip';
+import markdownToText from '../../../utils/markdown-to-text';
 
 import styles from './ProjectContent.module.scss';
 
 const ProjectContent = React.memo(({ cardId }) => {
+  const { mode } = useContext(CardViewModeContext);
+  const isCompactView = mode === CardViewModes.COMPACT;
+
   const selectCardById = useMemo(() => selectors.makeSelectCardById(), []);
   const selectListById = useMemo(() => selectors.makeSelectListById(), []);
   const selectUserIdsByCardId = useMemo(() => selectors.makeSelectUserIdsByCardId(), []);
@@ -76,6 +81,11 @@ const ProjectContent = React.memo(({ cardId }) => {
     return attachment && attachment.data.thumbnailUrls.outside360;
   });
 
+  const descriptionText = useMemo(
+    () => card.description && markdownToText(card.description),
+    [card.description],
+  );
+
   const { listName, withCreator, withAge } = useSelector((state) => {
     const board = selectors.selectCurrentBoard(state);
 
@@ -122,10 +132,7 @@ const ProjectContent = React.memo(({ cardId }) => {
     notificationsTotal > 0 ||
     listName;
 
-  const isCompact =
-    (labelIds.length === 0 || customFieldValueIds.length === 0) &&
-    taskListIds.length === 0 &&
-    !hasInformation;
+  const hasPriorityInfo = card.dueDate || notificationsTotal > 0;
 
   const usersNode =
     userIds.length > 0 || withCreator ? (
@@ -146,110 +153,198 @@ const ProjectContent = React.memo(({ cardId }) => {
       </span>
     ) : null;
 
+  const labelsNode = labelIds.length > 0 && (
+    <span className={classNames(styles.labels, styles.labelsFull)}>
+      {labelIds.map((labelId) => (
+        <span key={labelId} className={classNames(styles.attachment, styles.attachmentLeft)}>
+          <LabelChip id={labelId} size="tiny" />
+        </span>
+      ))}
+    </span>
+  );
+
+  const customFieldsNode = customFieldValueIds.length > 0 && (
+    <span className={classNames(styles.labels, styles.labelsFull)}>
+      {customFieldValueIds.map((customFieldValueId) => (
+        <span
+          key={customFieldValueId}
+          className={classNames(styles.attachment, styles.attachmentLeft)}
+        >
+          <CustomFieldValueChip id={customFieldValueId} size="tiny" />
+        </span>
+      ))}
+    </span>
+  );
+
+  const dueDateNode = card.dueDate && (
+    <span className={classNames(styles.attachment, styles.attachmentLeft, styles.dueDateAttachment)}>
+      <DueDateChip
+        value={card.dueDate}
+        size="tiny"
+        isCompleted={card.isDueCompleted}
+        withStatus={!card.isClosed}
+        withStatusIcon={!isCompactView}
+      />
+    </span>
+  );
+
+  const descriptionPreviewNode = card.description && !isCompactView && descriptionText && (
+    <div className={styles.descriptionPreview}>
+      {descriptionText.length > 100 ? `${descriptionText.substring(0, 100)}...` : descriptionText}
+    </div>
+  );
+
+  const quickInfoNode = (
+    <span className={styles.attachments}>
+      {notificationsTotal > 0 && (
+        <span
+          className={classNames(styles.attachment, styles.attachmentLeft, styles.notification)}
+        >
+          <Icon name="bell" />
+          {notificationsTotal}
+        </span>
+      )}
+      {card.stopwatch && (
+        <span className={classNames(styles.attachment, styles.attachmentLeft)}>
+          <StopwatchChip
+            value={card.stopwatch}
+            as="span"
+            size="tiny"
+            onClick={canEditStopwatch ? handleToggleStopwatchClick : undefined}
+          />
+        </span>
+      )}
+      {listName && (
+        <span className={classNames(styles.attachment, styles.attachmentLeft)}>
+          <span className={styles.attachmentContent}>
+            <Icon name="columns" />
+            {listName}
+          </span>
+        </span>
+      )}
+      {card.description && (
+        <span className={classNames(styles.attachment, styles.attachmentLeft)}>
+          <span className={styles.attachmentContent}>
+            <Icon name="align left" />
+          </span>
+        </span>
+      )}
+      {attachmentsTotal > 0 && (
+        <span className={classNames(styles.attachment, styles.attachmentLeft)}>
+          <span className={styles.attachmentContent}>
+            <Icon name="attach" />
+            {attachmentsTotal}
+          </span>
+        </span>
+      )}
+      {card.commentsTotal > 0 && (
+        <span className={classNames(styles.attachment, styles.attachmentLeft)}>
+          <span className={styles.attachmentContent}>
+            <Icon name="comment outline" />
+            {card.commentsTotal}
+          </span>
+        </span>
+      )}
+      {withAge && card.createdAt && (
+        <span className={classNames(styles.attachment, styles.attachmentLeft)}>
+          <span className={styles.attachmentContent}>
+            <Icon name="history" />
+            <TimeAgo date={card.createdAt} />
+          </span>
+        </span>
+      )}
+    </span>
+  );
+
   return (
-    <div className={styles.wrapper}>
-      <div className={classNames(styles.name, card.isClosed && styles.nameClosed)}>{card.name}</div>
-      {coverUrl && (
+    <div className={classNames(
+      styles.wrapper,
+      isCompactView && styles.wrapperCompact,
+      hasPriorityInfo && styles.wrapperWithPriority,
+    )}>
+      <div className={styles.headerRow}>
+        <div className={classNames(styles.name, card.isClosed && styles.nameClosed)}>
+          {card.name}
+        </div>
+        {!isCompactView && usersNode}
+      </div>
+
+      {coverUrl && !isCompactView && (
         <div className={styles.coverWrapper}>
           <img src={coverUrl} alt="" className={styles.cover} />
         </div>
       )}
-      {labelIds.length > 0 && (
-        <span className={classNames(styles.labels, !isCompact && styles.labelsFull)}>
-          {labelIds.map((labelId) => (
-            <span key={labelId} className={classNames(styles.attachment, styles.attachmentLeft)}>
-              <LabelChip id={labelId} size="tiny" />
-            </span>
-          ))}
-        </span>
-      )}
-      {customFieldValueIds.length > 0 && (
-        <span className={classNames(styles.labels, !isCompact && styles.labelsFull)}>
-          {customFieldValueIds.map((customFieldValueId) => (
-            <span
-              key={customFieldValueId}
-              className={classNames(styles.attachment, styles.attachmentLeft)}
-            >
-              <CustomFieldValueChip id={customFieldValueId} size="tiny" />
-            </span>
-          ))}
-        </span>
-      )}
-      {isCompact && usersNode}
-      {taskListIds.map((taskListId) => (
-        <TaskList key={taskListId} id={taskListId} />
-      ))}
-      {hasInformation && (
-        <span className={styles.attachments}>
+
+      {labelsNode}
+      {customFieldsNode}
+
+      {hasPriorityInfo && (
+        <div className={styles.priorityRow}>
+          {dueDateNode}
           {notificationsTotal > 0 && (
             <span
-              className={classNames(styles.attachment, styles.attachmentLeft, styles.notification)}
+              className={classNames(
+                styles.attachment,
+                styles.attachmentLeft,
+                styles.notification,
+                styles.notificationPriority,
+              )}
             >
+              <Icon name="bell" />
               {notificationsTotal}
             </span>
           )}
-          {card.dueDate && (
-            <span className={classNames(styles.attachment, styles.attachmentLeft)}>
-              <DueDateChip
-                value={card.dueDate}
-                size="tiny"
-                isCompleted={card.isDueCompleted}
-                withStatus={!card.isClosed}
-              />
-            </span>
-          )}
-          {card.stopwatch && (
-            <span className={classNames(styles.attachment, styles.attachmentLeft)}>
-              <StopwatchChip
-                value={card.stopwatch}
-                as="span"
-                size="tiny"
-                onClick={canEditStopwatch ? handleToggleStopwatchClick : undefined}
-              />
-            </span>
-          )}
-          {listName && (
-            <span className={classNames(styles.attachment, styles.attachmentLeft)}>
-              <span className={styles.attachmentContent}>
-                <Icon name="columns" />
-                {listName}
-              </span>
-            </span>
-          )}
-          {card.description && (
-            <span className={classNames(styles.attachment, styles.attachmentLeft)}>
-              <span className={styles.attachmentContent}>
-                <Icon name="align left" />
-              </span>
-            </span>
-          )}
-          {attachmentsTotal > 0 && (
-            <span className={classNames(styles.attachment, styles.attachmentLeft)}>
-              <span className={styles.attachmentContent}>
-                <Icon name="attach" />
-                {attachmentsTotal}
-              </span>
-            </span>
-          )}
-          {card.commentsTotal > 0 && (
-            <span className={classNames(styles.attachment, styles.attachmentLeft)}>
-              <span className={styles.attachmentContent}>
-                <Icon name="comment outline" />
-                {card.commentsTotal}
-              </span>
-            </span>
-          )}
-          {withAge && card.createdAt && (
-            <span className={classNames(styles.attachment, styles.attachmentLeft)}>
-              <span className={styles.attachmentContent}>
-                <Icon name="history" />
-                <TimeAgo date={card.createdAt} />
-              </span>
-            </span>
-          )}
-        </span>
+        </div>
       )}
-      {!isCompact && usersNode}
+
+      {descriptionPreviewNode}
+
+      {!isCompactView && taskListIds.map((taskListId) => (
+        <TaskList key={taskListId} id={taskListId} />
+      ))}
+
+      {hasInformation && !isCompactView && quickInfoNode}
+
+      {isCompactView && (
+        <div className={styles.compactFooter}>
+          {hasInformation && (
+            <span className={styles.attachments}>
+              {card.dueDate && dueDateNode}
+              {card.description && (
+                <span className={classNames(styles.attachment, styles.attachmentLeft)}>
+                  <span className={styles.attachmentContent}>
+                    <Icon name="align left" size="small" />
+                  </span>
+                </span>
+              )}
+              {taskListIds.length > 0 && (
+                <span className={classNames(styles.attachment, styles.attachmentLeft)}>
+                  <span className={styles.attachmentContent}>
+                    <Icon name="tasks" size="small" />
+                  </span>
+                </span>
+              )}
+              {attachmentsTotal > 0 && (
+                <span className={classNames(styles.attachment, styles.attachmentLeft)}>
+                  <span className={styles.attachmentContent}>
+                    <Icon name="attach" size="small" />
+                    {attachmentsTotal}
+                  </span>
+                </span>
+              )}
+              {card.commentsTotal > 0 && (
+                <span className={classNames(styles.attachment, styles.attachmentLeft)}>
+                  <span className={styles.attachmentContent}>
+                    <Icon name="comment outline" size="small" />
+                    {card.commentsTotal}
+                  </span>
+                </span>
+              )}
+            </span>
+          )}
+          {usersNode}
+        </div>
+      )}
     </div>
   );
 });
