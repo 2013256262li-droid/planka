@@ -103,22 +103,23 @@
     vertical-align: top;
   }
 
-  .wrapper {
-    padding: 6px 8px 0;
+  .n content: "";
+  display: table;
+}
+}
 
-    &:after {
-      clear: both;
-      content: "";
-      display: table;
-    }
+:global(.card):hover {
+  .cover {
+    filter: brightness(1.1);
+    transform: scale(1.05);
   }
+}
+}
 
-  :global(.card):hover {
-    .cover {
-      filter: brightness(1.1);
-      transform: scale(1.05);
-    }
-  }
+filter: brightness(1.1);
+transform: scale(1.05);
+}
+}
 }
       filter: brightness(1.1);
       transform: scale(1.05);

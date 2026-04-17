@@ -3,7 +3,7 @@
  * Licensed under the Fair Use License: https://github.com/plankanban/planka/blob/master/LICENSE.md
  */
 
-import React, { useCallback, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useTranslation, Trans } from 'react-i18next';
 import { Loader } from 'semantic-ui-react';
@@ -11,6 +11,7 @@ import { Loader } from 'semantic-ui-react';
 import selectors from '../../../selectors';
 import version from '../../../version';
 import ModalTypes from '../../../constants/ModalTypes';
+import { CardViewModeContext, CardViewModes } from '../../../contexts';
 import Message from './Message';
 import Toaster from '../Toaster';
 import Fixed from '../Fixed';
@@ -21,6 +22,20 @@ import UserSettingsModal from '../../users/UserSettingsModal';
 import ProjectBackground from '../../projects/ProjectBackground';
 import AddProjectModal from '../../projects/AddProjectModal';
 
+const CARD_VIEW_MODE_KEY = 'planka-card-view-mode';
+
+const getInitialViewMode = () => {
+  try {
+    const saved = localStorage.getItem(CARD_VIEW_MODE_KEY);
+    if (saved && Object.values(CardViewModes).includes(saved)) {
+      return saved;
+    }
+  } catch (e) {
+    // Ignore localStorage errors
+  }
+  return CardViewModes.COMFORTABLE;
+};
+
 const Core = React.memo(() => {
   const isInitializing = useSelector(selectors.selectIsInitializing);
   const isSocketDisconnected = useSelector(selectors.selectIsSocketDisconnected);
@@ -28,6 +43,8 @@ const Core = React.memo(() => {
   const project = useSelector(selectors.selectCurrentProject);
   const board = useSelector(selectors.selectCurrentBoard);
   const currentUserId = useSelector(selectors.selectCurrentUserId);
+
+  const [cardViewMode, setCardViewMode] = useState(getInitialViewMode);
 
   // TODO: move to selector?
   const isNewVersionAvailable = useSelector((state) => {
@@ -41,6 +58,31 @@ const Core = React.memo(() => {
 
   const handleRefreshPageClick = useCallback(() => {
     window.location.reload(true);
+  }, []);
+
+  const toggleMode = useCallback(() => {
+    setCardViewMode((prev) => {
+      const newMode = prev === CardViewModes.COMFORTABLE
+        ? CardViewModes.COMPACT
+        : CardViewModes.COMFORTABLE;
+      try {
+        localStorage.setItem(CARD_VIEW_MODE_KEY, newMode);
+      } catch (e) {
+        // Ignore localStorage errors
+      }
+      return newMode;
+    });
+  }, []);
+
+  const handleSetMode = useCallback((mode) => {
+    if (Object.values(CardViewModes).includes(mode)) {
+      setCardViewMode(mode);
+      try {
+        localStorage.setItem(CARD_VIEW_MODE_KEY, mode);
+      } catch (e) {
+        // Ignore localStorage errors
+      }
+    }
   }, []);
 
   useEffect(() => {
@@ -111,18 +153,24 @@ const Core = React.memo(() => {
     );
   }
 
+  const cardViewModeContextValue = {
+    mode: cardViewMode,
+    toggleMode,
+    setMode: handleSetMode,
+  };
+
   return (
     <>
       {isInitializing || !currentUserId ? (
         <Loader active size="massive" />
       ) : (
-        <>
+        <CardViewModeContext.Provider value={cardViewModeContextValue}>
           <Toaster />
           {project && project.backgroundType && <ProjectBackground />}
           <Fixed />
           <Static />
           {modalNode}
-        </>
+        </CardViewModeContext.Provider>
       )}
       {messageNode}
     </>
