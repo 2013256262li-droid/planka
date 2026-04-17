@@ -3,7 +3,7 @@
  * Licensed under the Fair Use License: https://github.com/plankanban/planka/blob/master/LICENSE.md
  */
 
-import React, { useCallback } from 'react';
+import React, { useCallback, useContext } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Icon } from 'semantic-ui-react';
 import { usePopup } from '../../../../lib/popup';
@@ -12,12 +12,14 @@ import selectors from '../../../../selectors';
 import entryActions from '../../../../entry-actions';
 import { BoardContexts, BoardViews } from '../../../../constants/Enums';
 import { BoardViewIcons } from '../../../../constants/Icons';
+import { CardViewModeContext, CardViewModes } from '../../../../contexts';
 import ActionsStep from './ActionsStep';
 
 import styles from './RightSide.module.scss';
 
 const RightSide = React.memo(() => {
   const board = useSelector(selectors.selectCurrentBoard);
+  const { mode, toggleMode } = useContext(CardViewModeContext);
 
   const dispatch = useDispatch();
 
@@ -35,8 +37,34 @@ const RightSide = React.memo(() => {
     views.unshift(BoardViews.KANBAN);
   }
 
+  const isKanbanView = board.view === BoardViews.KANBAN;
+
   return (
     <>
+      {isKanbanView && (
+        <div className={styles.action}>
+          <div className={styles.buttonGroup}>
+            <button
+              type="button"
+              disabled={mode === CardViewModes.COMFORTABLE}
+              className={styles.button}
+              onClick={toggleMode}
+              title="Comfortable view"
+            >
+              <Icon fitted name="list" />
+            </button>
+            <button
+              type="button"
+              disabled={mode === CardViewModes.COMPACT}
+              className={styles.button}
+              onClick={toggleMode}
+              title="Compact view"
+            >
+              <Icon fitted name="list layout" />
+            </button>
+          </div>
+        </div>
+      )}
       <div className={styles.action}>
         <div className={styles.buttonGroup}>
           {views.map((view) => (
