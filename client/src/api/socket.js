@@ -7,7 +7,6 @@ import socketIOClient from 'socket.io-client';
 import sailsIOClient from 'sails.io.js';
 
 import Config from '../constants/Config';
-import http from './http';
 import * as mockData from './mock-data';
 
 const USE_MOCK_DATA = import.meta.env.DEV;
@@ -24,7 +23,7 @@ const { socket } = io;
 
 socket.connect = socket._connect; // eslint-disable-line no-underscore-dangle
 
-const getMockResponse = (method, url) => {
+const getMockResponse = (method, url, data) => {
   if (!USE_MOCK_DATA) {
     return null;
   }
@@ -57,111 +56,42 @@ const getMockResponse = (method, url) => {
     return mockData.getNotifications();
   }
 
-  if (url.startsWith('/boards/') && url.includes('?subscribe')) {
-    const boardData = mockData.getBoardByCurrentPath();
-    return {
-      item: boardData.board,
-      included: {
-        projects: boardData.projects,
-        boardMemberships: boardData.boardMemberships,
-        labels: boardData.labels,
-        lists: boardData.lists,
-        cards: boardData.cards,
-        users: boardData.users,
-        cardMemberships: boardData.cardMemberships,
-        cardLabels: boardData.cardLabels,
-        taskLists: boardData.taskLists,
-        tasks: boardData.tasks,
-        attachments: boardData.attachments,
-        customFieldGroups: boardData.customFieldGroups,
-        customFields: boardData.customFields,
-        customFieldValues: boardData.customFieldValues,
-      },
-    };
+  const cardsMatch = url.match(/^\/cards\/([^/?]+)$/);
+  if (cardsMatch) {
+    const cardId = cardsMatch[1];
+    if (method === 'PATCH') {
+      const updatedCard = mockData.updateCard(cardId, data);
+      if (updatedCard) {
+        return {
+          item: updatedCard,
+        };
+      }
+    }
+    return mockData.getCard(cardId);
   }
 
-  if (url.startsWith('/cards/') && !url.includes('/')) {
-    const boardData = mockData.getBoardByCurrentPath();
-    const cardId = url.split('/')[2];
-    const card = boardData.cards.find((c) => c.id === cardId) || boardData.cards[0];
-    return {
-      item: card,
-      included: {
-        users: boardData.users,
-        cardMemberships: boardData.cardMemberships,
-        cardLabels: boardData.cardLabels,
-        taskLists: boardData.taskLists,
-        tasks: boardData.tasks,
-        attachments: boardData.attachments,
-        customFieldGroups: boardData.customFieldGroups,
-        customFields: boardData.customFields,
-        customFieldValues: boardData.customFieldValues,
-      },
-    };
+  const boardsSubscribeMatch = url.match(/^\/boards\/([^/?]+)\?subscribe/);
+  if (boardsSubscribeMatch) {
+    const boardId = boardsSubscribeMatch[1];
+    return mockData.getBoardById(boardId);
   }
 
-  if (url.startsWith('/boards/')) {
-    const boardData = mockData.getBoardByCurrentPath();
-    return {
-      item: boardData.board,
-      included: {
-        projects: boardData.projects,
-        boardMemberships: boardData.boardMemberships,
-        labels: boardData.labels,
-        lists: boardData.lists,
-        cards: boardData.cards,
-        users: boardData.users,
-        cardMemberships: boardData.cardMemberships,
-        cardLabels: boardData.cardLabels,
-        taskLists: boardData.taskLists,
-        tasks: boardData.tasks,
-        attachments: boardData.attachments,
-        customFieldGroups: boardData.customFieldGroups,
-        customFields: boardData.customFields,
-        customFieldValues: boardData.customFieldValues,
-      },
-    };
+  const boardsMatch = url.match(/^\/boards\/([^/?]+)$/);
+  if (boardsMatch) {
+    const boardId = boardsMatch[1];
+    return mockData.getBoardById(boardId);
   }
 
-  if (url.startsWith('/cards/')) {
-    const boardData = mockData.getBoardByCurrentPath();
-    return {
-      item: boardData.cards[0],
-      included: {
-        users: boardData.users,
-        cardMemberships: boardData.cardMemberships,
-        cardLabels: boardData.cardLabels,
-        taskLists: boardData.taskLists,
-        tasks: boardData.tasks,
-        attachments: boardData.attachments,
-        customFieldGroups: boardData.customFieldGroups,
-        customFields: boardData.customFields,
-        customFieldValues: boardData.customFieldValues,
-      },
-    };
+  const listsCardsMatch = url.match(/^\/lists\/([^/?]+)\/cards/);
+  if (listsCardsMatch) {
+    const listId = listsCardsMatch[1];
+    return mockData.getCardsByListId(listId);
   }
 
-  if (url.startsWith('/lists/') && url.includes('/cards')) {
-    const boardData = mockData.getBoardByCurrentPath();
-    const listId = url.split('/')[2];
-    return {
-      items: boardData.cards.filter((c) => c.listId === listId),
-      included: {
-        attachments: boardData.attachments,
-      },
-    };
-  }
-
-  if (url.startsWith('/lists/')) {
-    const boardData = mockData.getBoardByCurrentPath();
-    const listId = url.split('/')[2];
-    const list = boardData.lists.find((l) => l.id === listId) || boardData.lists[0];
-    return {
-      items: boardData.cards.filter((c) => c.listId === listId),
-      included: {
-        attachments: boardData.attachments,
-      },
-    };
+  const listsMatch = url.match(/^\/lists\/([^/?]+)/);
+  if (listsMatch) {
+    const listId = listsMatch[1];
+    return mockData.getCardsByListId(listId);
   }
 
   if (url.startsWith('/access-tokens') && method === 'POST') {
@@ -181,13 +111,13 @@ const getMockResponse = (method, url) => {
   const originalMethod = socket[method.toLowerCase()];
 
   socket[method.toLowerCase()] = (url, data, headers) => {
-    const mockResponse = getMockResponse(method, url);
+    const mockResponse = getMockResponse(method, url, data);
 
     if (mockResponse) {
       return new Promise((resolve) => {
         setTimeout(() => {
           resolve(mockResponse);
-        }, 100);
+        }, 50);
       });
     }
 
