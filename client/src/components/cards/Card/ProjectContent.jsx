@@ -25,6 +25,7 @@ import CustomFieldValueChip from '../../custom-field-values/CustomFieldValueChip
 import markdownToText from '../../../utils/markdown-to-text';
 
 import styles from './ProjectContent.module.scss';
+import enhancedStyles from './ProjectContentEnhanced.module.scss';
 
 const ProjectContent = React.memo(({ cardId }) => {
   const { mode } = useContext(CardViewModeContext);
@@ -177,7 +178,7 @@ const ProjectContent = React.memo(({ cardId }) => {
   );
 
   const dueDateNode = card.dueDate && (
-    <span className={classNames(styles.attachment, styles.attachmentLeft, styles.dueDateAttachment)}>
+    <span className={classNames(styles.attachment, styles.attachmentLeft, enhancedStyles.dueDateAttachment)}>
       <DueDateChip
         value={card.dueDate}
         size="tiny"
@@ -189,7 +190,7 @@ const ProjectContent = React.memo(({ cardId }) => {
   );
 
   const descriptionPreviewNode = card.description && !isCompactView && descriptionText && (
-    <div className={styles.descriptionPreview}>
+    <div className={enhancedStyles.descriptionPreview}>
       {descriptionText.length > 100 ? `${descriptionText.substring(0, 100)}...` : descriptionText}
     </div>
   );
@@ -259,10 +260,10 @@ const ProjectContent = React.memo(({ cardId }) => {
   return (
     <div className={classNames(
       styles.wrapper,
-      isCompactView && styles.wrapperCompact,
-      hasPriorityInfo && styles.wrapperWithPriority,
+      isCompactView && enhancedStyles.wrapperCompact,
+      hasPriorityInfo && enhancedStyles.wrapperWithPriority,
     )}>
-      <div className={styles.headerRow}>
+      <div className={enhancedStyles.headerRow}>
         <div className={classNames(styles.name, card.isClosed && styles.nameClosed)}>
           {card.name}
         </div>
@@ -279,7 +280,7 @@ const ProjectContent = React.memo(({ cardId }) => {
       {customFieldsNode}
 
       {hasPriorityInfo && (
-        <div className={styles.priorityRow}>
+        <div className={enhancedStyles.priorityRow}>
           {dueDateNode}
           {notificationsTotal > 0 && (
             <span
@@ -287,7 +288,7 @@ const ProjectContent = React.memo(({ cardId }) => {
                 styles.attachment,
                 styles.attachmentLeft,
                 styles.notification,
-                styles.notificationPriority,
+                enhancedStyles.notificationPriority,
               )}
             >
               <Icon name="bell" />
@@ -306,7 +307,7 @@ const ProjectContent = React.memo(({ cardId }) => {
       {hasInformation && !isCompactView && quickInfoNode}
 
       {isCompactView && (
-        <div className={styles.compactFooter}>
+        <div className={enhancedStyles.compactFooter}>
           {hasInformation && (
             <span className={styles.attachments}>
               {card.dueDate && dueDateNode}
