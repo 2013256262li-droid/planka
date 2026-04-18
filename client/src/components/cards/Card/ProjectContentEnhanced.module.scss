@@ -1,0 +1,125 @@
+
+/*!
+ * Copyright (c) 2024 PLANKA Software GmbH
+ * Licensed under the Fair Use License: https://github.com/plankanban/planka/blob/master/LICENSE.md
+ */
+
+:global(#app) {
+  .notificationPriority {
+    font-weight: bold;
+    padding: 0px 8px;
+  }
+
+  .headerRow {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+
+    .name {
+      margin-bottom: 0;
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
+  .priorityRow {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 4px 0;
+    padding: 4px 0;
+    border-bottom: 1px solid #f0f0f0;
+  }
+
+  .dueDateAttachment {
+    .attachmentContent {
+      font-weight: 500;
+    }
+  }
+
+  .descriptionPreview {
+    color: #5e6c84;
+    font-size: 12px;
+    line-height: 1.4;
+    margin: 6px 0;
+    padding: 0 2px;
+    max-height: 2.8em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  .wrapperCompact {
+    padding: 4px 6px 0;
+
+    .name {
+      font-size: 13px;
+      line-height: 16px;
+      margin-bottom: 4px;
+    }
+
+    .headerRow {
+      .name {
+        margin-bottom: 0;
+      }
+    }
+
+    .labels {
+      margin-bottom: 2px;
+    }
+
+    .labelsFull {
+      .attachment {
+        margin-bottom: 2px;
+      }
+    }
+
+    .priorityRow {
+      margin: 2px 0;
+      padding: 2px 0;
+    }
+  }
+
+  .compactFooter {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 1px solid #f0f0f0;
+
+    .attachments {
+      padding-bottom: 0;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      flex-wrap: wrap;
+    }
+
+    .attachment {
+      margin-bottom: 0;
+    }
+
+    .attachmentsRight {
+      float: none;
+      margin-top: 0;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .creatorDivider {
+      height: 18px;
+      margin: 1px 1px 0 2px;
+    }
+  }
+
+  .wrapperWithPriority {
+    .priorityRow {
+      border-bottom-color: #e2e4e6;
+    }
+  }
+}
